@@ -53,6 +53,12 @@
                         "minimum": 0,
                         "default": 0
                     },
+                    "retry_interval": {
+                        "type": "integer",
+                        "description": "Minimum time to wait before retrying a failed request in seconds",
+                        "minimum": 1,
+                        "default": 1
+                    },
                     "tls_verify": {
                         "type": "boolean",
                         "description": "Verify TLS of https endpoint",

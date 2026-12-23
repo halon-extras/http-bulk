@@ -8,7 +8,6 @@
 #include <memory.h>
 #include <condition_variable>
 #include <jlog.h>
-#include <unistd.h>
 #include <memory>
 #include <map>
 #include <atomic>
@@ -62,6 +61,7 @@ struct bulkQueue
 	size_t minItems = 1;
 	size_t maxItems = 1;
 	size_t maxInterval = 0;
+	size_t retryInterval = 1;
 
 	std::string id;
 	std::string url;
@@ -401,7 +401,9 @@ send:
 					syslog(LOG_CRIT, "http_bulk(%s): failed to send request to %s: %zd %s", queue->id.c_str(), queue->url.c_str(), h->status, h->result.c_str());
 				if (failures > 30)
 					syslog(LOG_CRIT, "http_bulk(%s): still unable to send request to %s: %zd %s", queue->id.c_str(), queue->url.c_str(), h->status, h->result.c_str());
-				sleep(1);
+
+				std::unique_lock<std::mutex> lk(queue->runMutex);
+				queue->runCV.wait_for(lk, std::chrono::seconds(queue->retryInterval), [&queue] { return queue->runstate != RS_STARTED || queue->quit; });
 			}
 		}
 
@@ -665,6 +667,7 @@ bool Halon_init(HalonInitContext* hic)
 				const char* maxitems = HalonMTA_config_string_get(HalonMTA_config_object_get(queue, "max_items"), nullptr);
 				const char* minitems = HalonMTA_config_string_get(HalonMTA_config_object_get(queue, "min_items"), nullptr);
 				const char* maxinterval = HalonMTA_config_string_get(HalonMTA_config_object_get(queue, "max_interval"), nullptr);
+				const char* retryinterval = HalonMTA_config_string_get(HalonMTA_config_object_get(queue, "retry_interval"), nullptr);
 				const char* tls_verify = HalonMTA_config_string_get(HalonMTA_config_object_get(queue, "tls_verify"), nullptr);
 				const char* preamble = HalonMTA_config_string_get(HalonMTA_config_object_get(queue, "preamble"), nullptr);
 				const char* postamble = HalonMTA_config_string_get(HalonMTA_config_object_get(queue, "postamble"), nullptr);
@@ -751,6 +754,7 @@ bool Halon_init(HalonInitContext* hic)
 					x->maxItems = !maxitems ? 1 : strtoul(maxitems, nullptr, 10);
 					x->minItems = !minitems ? 1 : strtoul(minitems, nullptr, 10);
 					x->maxInterval = !maxinterval ? 0 : strtoul(maxinterval, nullptr, 10);
+					x->retryInterval = !retryinterval ? 1 : strtoul(retryinterval, nullptr, 10);
 					x->preamble = preamble ? preamble : "";
 					x->postamble = postamble ? postamble : "";
 					x->username = username ? username : "";

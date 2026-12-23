@@ -78,6 +78,7 @@ plugins:
           url: "https://1.2.3.4:9200/_bulk"
           timeout: 30
           max_items: 500
+          retry_interval: 5
           tls_verify: false
         - id: opensearch
           concurrency: 1
@@ -86,6 +87,7 @@ plugins:
           url: "https://1.2.3.4:9200/_bulk"
           timeout: 30
           max_items: 500
+          retry_interval: 5
           username: secret
           password: secret
           aws_sigv4: aws:amz:us-east-1:aoss
@@ -100,6 +102,7 @@ plugins:
           max_items: 1000
           min_items: 1000
           max_interval: 60
+          retry_interval: 5
           tls_verify: true
           headers:
             - "Authorization: Basic QWxhZGRpbjpvcGVuIHNlc2FtZQ=="
@@ -112,6 +115,7 @@ plugins:
           max_items: 1000
           min_items: 1000
           max_interval: 60
+          retry_interval: 5
           tls_verify: true
           preamble: "header1,header2,header3\n"
           headers:
